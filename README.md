@@ -1,78 +1,123 @@
-# PCL-CE-RegionFree
+# PCL CE 地区判定分析（第三方，非官方）
 
-解除 **PCL CE（Plain Craft Launcher Community Edition）v2.15.1 x64** 在中国大陆环境下
-对 Minecraft **安装 / 下载 / 补全 / 整合包安装** 的地区限制。
+> ## ⚠️ 声明
+>
+> **本仓库不是 PCL 官方项目，与下列任何一方均无隶属、授权、合作、代理或背书关系：**
+> Plain Craft Launcher（PCL）、PCL Community Edition（PCL CE）、PCL-Community 组织、龙腾猫跃、成都瓜皮龙科技有限公司、Mojang Studios、Microsoft、网易。
+>
+> 本仓库所载内容**不代表上述任何一方的立场**，也不构成对其产品的推荐或替代。
+> 仓库名称中的 "PCL" 仅用于指明分析对象，不表示官方来源。
 
-改动只有 **1 个字节**，方法结构、网络栈、UI、启动逻辑一律不动。
+本仓库是一份**技术分析文档 + 一个改字节的脚本**，用于研究 Windows 单文件 .NET 程序的元数据与 IL 布局，
+并在**使用者自己合法持有**的 PCL CE v2.15.1 官方副本上，完成一次可核对、可回滚的本地实验。
+
+**本仓库明确不包含：** PCL 的任何二进制文件、修改版可执行文件、源码片段或资源；Minecraft 游戏本体、客户端、资源、账号或任何授权凭据；任何正版验证绕过、授权破解、付费功能解锁能力。
 
 ---
 
-## 目标文件
+## 一、用途与免责
+
+1. **用途限定。** 仅供个人学习、软件逆向工程研究与本地技术验证。不得用于商业用途、转售、付费服务、二次分发，或任何违反所在地法律及软件使用条款的场景。
+2. **不鼓励规避。** 上游新增的地区判定是项目的**自主合规选择**，其背景涉及明确的授权与代理关系。本项目不鼓励、不建议、也不协助规避任何服务条款、授权范围或地域许可。是否在本地进行该实验，由使用者自行判断，并自行承担全部后果。
+3. **关于游戏本体。** Minecraft 在中国大陆的运营与授权由网易负责，境外由 Mojang / Microsoft 负责。**通过任何第三方工具获取 Minecraft 客户端是否落在你的授权范围内，请自行确认**；本仓库对此不提供意见、不建议、也不作任何保证。
+4. **无担保。** 脚本与文档按「现状（AS IS）」提供，不附带任何明示或默示担保，包括但不限于适销性、特定用途适用性与不侵权担保。修改二进制可能导致程序异常、数据丢失、配置损坏、失去官方支持或更新后失效，作者不承担任何责任。
+5. **时效性。** 官方发布新版本后，方法体偏移与校验值必然变化，脚本会**主动拒绝执行**。请勿绕过校验强行修改。
+6. **不收费。** 本仓库及其全部内容不收取任何费用，不接受以获取本项目内容为条件的赞助、会员门槛或变相收费。
+7. **权利通知与下架。** PCL / PCL CE 的著作权归其权利人所有。本仓库仅包含针对公开构建产物的独立分析结论与自写脚本。**若权利人认为本仓库任何内容不妥，请通过 Issue 联系，核实后立即删除相关内容。**
+
+## 二、上游与署名
+
+| 项目 | 地址 |
+|---|---|
+| Plain Craft Launcher（PCL），作者 龙腾猫跃 | https://github.com/Meloong-Git/PCL |
+| PCL Community Edition（PCL CE），PCL-Community 维护 | https://github.com/PCL-Community/PCL-CE |
+| **官方发布页（请优先从官方获取）** | https://github.com/PCL-Community/PCL-CE/releases |
+| 官方赞助 / 支持作者入口 | 见上述官方仓库 README 内的赞助链接（以官方页面为准） |
+
+PCL 及其名称、标识、代码与资源的著作权归 **成都瓜皮龙科技有限公司 / 龙腾猫跃** 所有。
+PCL CE 仓库根目录采用 Apache-2.0 许可，`PCL.Launcher/` 与 `PCL.Launcher.Core/` 使用
+《PCL 分发有限许可》（版权页载明权利人为成都瓜皮龙科技有限公司）。
+
+**与上游许可证的关系：**《PCL 分发有限许可》仅授权在「持续不收费」前提下对**原样副本**（未经任何方式改变的副本）进行存储、镜像、备份、上传、下载、向公众提供、传播与再分发，**未授权分发修改后的二进制**。因此本仓库**不分发任何修改版可执行文件**，仅提供定位方法与本地打补丁脚本，改动作完全发生在使用者自己的机器上，且产物不出本机。
+
+## 三、合规边界（自查清单）
+
+| 检查项 | 状态 |
+|---|---|
+| 仓库内是否包含 PCL 二进制或其修改版 | 否，不提供 |
+| 仓库内是否包含 Minecraft 本体 / 资源 | 否，不提供 |
+| 是否提供账号、授权、正版验证相关能力 | 否，不涉及 |
+| 是否收取费用或设置付费门槛 | 否 |
+| 是否明确标注为第三方、不暗示官方来源 | 是，见顶部声明 |
+| 是否保留原作者署名与官方链接 | 是，见第二节 |
+| 是否以「规避服务条款」为卖点 | 否，仅作二进制结构分析示例 |
+
+## 四、技术摘要
+
+PCL CE 自 v2.15.1 起加入地区判定（上游 PR #3673），调用链为：
+
+```
+RegionPolicy.Evaluate(RegionSignals)            // 收集本机信号 → 输出 RegionAssessment
+        └─ RegionClassification { Unknown=0, Other=1, Mainland=2 }
+RegionAssessment.IsRestricted => Classification is Mainland or Unknown
+RestrictedFeaturePolicy.Check(feature, showHint) / ThrowIfRestricted(...)
+        └─ 命中则拦截：提示「在你所在的国家或地区不可用」并返回 false
+```
+
+受影响的 feature 标识包括 `minecraft-install`、`minecraft-client-download`、`minecraft-client-save`、
+`minecraft-repair`、`minecraft-reset`、`modpack-install`、`online-modpack-install`、
+`auto-modpack-install`、`minecraft-loader-install`、`minecraft-launch-missing-files`。
+
+判定信号全部取自本机：`GetUserDefaultGeoName` / `GetUserGeoID` / `GetUserDefaultLocaleName` /
+`GetUserPreferredUILanguages` / `TimeZoneInfo.Local.Id`。在 `CN` + `zh-CN` + `China Standard Time`
+环境下必然命中 `geo-cn` 分支并返回 `Mainland`。
+
+本仓库记录的是该分支在 IL 中的**常量位置**（用于理解编译产物布局）：
+
+```
+文件偏移 20581220:  0x18 (ldc.i4.2 = Mainland)  →  0x17 (ldc.i4.1 = Other)
+```
+
+目标文件（**请自行从官方获取**）：
 
 | 项目 | 值 |
 |---|---|
 | 文件名 | `PCL2_CE_Release_x64.exe` |
 | 大小 | 23486024 字节 |
 | 官方 SHA-256 | `168BD8369D5ED4E5478942677562913330EF1D30A5193870AF910BD18198050C` |
-| 补丁后 SHA-256 | `029A062069B19623DCE1C85ECCBE2A9F12DCD0DA570A7CFAF3C60C6661EE252E` |
+| 官方签名 | Sigstore / cosign bundle（`*.sigstore.json`），请对照官方 Release |
 
-官方发布自带 cosign / Sigstore 证明（`*.sigstore.json`）。**打过补丁的副本与官方签名不再对应**，
-需要校验来源时请对照官方原件与 release 页的签名包。
+官方原件自带 Sigstore 证明；任何经修改的副本都与该签名不再对应，校验来源时请只对照官方原件。
 
-## 原理
+## 五、使用方法（仅本地）
 
-PCL CE 自 v2.15.1 起加入地区判定（上游 PR #3673），链路是：
-
-```
-RegionPolicy.Evaluate(RegionSignals)            // 收集信号 → 输出 RegionAssessment
-        └─ RegionClassification { Unknown=0, Other=1, Mainland=2 }
-RegionAssessment.IsRestricted => Classification is Mainland or Unknown
-RestrictedFeaturePolicy.Check(feature, showHint) / ThrowIfRestricted(...)
-        └─ 命中就直接拦：弹「在你所在的国家或地区不可用」并返回 false
-```
-
-受影响的 feature 包括 `minecraft-install`、`minecraft-client-download`、
-`minecraft-client-save`、`minecraft-repair`、`minecraft-reset`、
-`modpack-install`、`online-modpack-install`、`auto-modpack-install`、
-`minecraft-loader-install`、`minecraft-launch-missing-files`。
-
-判定信号全部来自本机、且都能被读取到 `CN`（GeoID=45 / `GetUserDefaultGeoName`=`CN` /
-`zh-CN` / `China Standard Time`），所以在中国大陆必然命中
-`geo-cn` 分支并返回 `Mainland`。
-
-补丁做的事：把 `Evaluate` 里 **`geo-cn` 分支**返回的常量从 `Mainland(2)` 改成 `Other(1)`。
-于是分类永远落在 `Other`，`IsRestricted` 恒为 `false`，上面所有 feature 自动放行，
-不需要逐个打补丁。
-
-```
-文件偏移 20581220:  0x18 (ldc.i4.2 = Mainland)  →  0x17 (ldc.i4.1 = Other)
-```
-
-## 使用方法
-
-### 方式一：直接用现成补丁版
-
-从本仓库的 Release 下载 `PCL2_CE_RegionFree_v2.15.1_x64.zip`，解压得到
-`PCL2_CE_RegionFree.exe`，双击运行即可。
-
-### 方式二：自己拿官方文件打补丁
+本仓库**不提供预编译的补丁版可执行文件**。若你在别处获得过类似文件，本仓库不对其内容、安全性或合法性负责。
 
 ```powershell
+# 目录内放置：官方 PCL2_CE_Release_x64.exe + 本仓库 tools/patch_region.ps1
 powershell -ExecutionPolicy Bypass -File .\tools\patch_region.ps1 -In .\PCL2_CE_Release_x64.exe
 ```
 
-脚本会校验大小、SHA-256、目标字节和 `geo-cn` 分支特征字节，任一不符就拒绝写入；
-输出文件默认是 `PCL2_CE_RegionFree.exe`，不会覆盖原件。
+脚本会先校验文件大小、SHA-256、目标偏移处字节与 `geo-cn` 分支特征字节，任一不符即拒绝写入并退出；
+原件不被覆盖，产物默认输出为同目录另一个文件名。若要确认改动范围：
 
-## 验证是否生效
+```powershell
+$o=[IO.File]::ReadAllBytes('.\PCL2_CE_Release_x64.exe')
+$n=[IO.File]::ReadAllBytes('.\PCL2_CE_RegionFree.exe')
+$d = 0..($o.Length-1) | Where-Object { $o[$_] -ne $n[$_] }
+"差异字节数: $($d.Count)  位置: $($d -join ',')  原值: $($o[$d[0]])  新值: $($n[$d[0]])"
+```
 
-打开启动器 →「下载」→ 选择版本 → 点「开始下载」：
+预期输出：差异字节数 1，位置 20581220，原值 24，新值 23。
 
-- **未生效**：日志出现 `[RegionPolicy] 已阻止功能 minecraft-install，判定原因：geo-cn`，
-  并弹出「Minecraft 下载、补全与整合包安装功能在你所在的国家或地区不可用。」
-- **已生效**：上述提示消失，直接进入「1.20.1 安装」开始下载资源文件。
+## 六、验证方法
 
-实测（补丁版，本机中国大陆环境、无任何系统区域/时区改动）：
+打开启动器 →「下载」→ 选择版本 → 点「开始下载」，观察日志：
+
+- 原版行为：`[RegionPolicy] 已阻止功能 minecraft-install，判定原因：geo-cn`，并弹出地区提示。
+- 修改后（仅本机实验）：上述拦截消失，直接进入下载流程。
+
+本机实验记录（中国大陆环境、未改动任何系统区域/时区设置）：
 
 ```
 [20:01:36.907] [Loader] 下载 Forge 主文件 状态改变：Loading
@@ -80,29 +125,31 @@ powershell -ExecutionPolicy Bypass -File .\tools\patch_region.ps1 -In .\PCL2_CE_
 [20:02:25.631] [UI] 弹出提示：1.20.1-Forge_47.4.29 安装成功！
 ```
 
-原版 1.20.1 + Forge 47.4.29 均安装成功。
-
-## 目录
+## 七、目录
 
 ```
-tools/patch_region.ps1    单字节补丁脚本（带完整性校验）
-tools/il_probe.ps1        PE / ECMA-335 元数据与 IL 探针，用于定位方法体、偏移
-docs/analysis.md          判定链、IL 取证、崩溃原因、换版本后如何重新定位
+tools/patch_region.ps1    单字节补丁脚本（带完整性校验，只写副本）
+tools/il_probe.ps1        PE / ECMA-335 元数据与 IL 探针，用于定位方法体与偏移
+docs/analysis.md          判定链、IL 取证、两次失败方案的成因、换版本后如何重新定位
 ```
 
-## 已知限制
+## 八、已知限制
 
-- **只针对 v2.15.1 x64 这一份文件**。官方发新版本后偏移会变，需按 `docs/analysis.md`
-  重新定位；脚本会先用 SHA-256 挡住版本不匹配的文件。
-- 补丁版**不会被官方签名覆盖**，可以正常运行；若在启动器内触发自动更新，更新后的文件
-  是官方版，地区限制会回来，需要对新版本重新打补丁。
-- 只影响客户端本地判定，不涉及账号、皮肤、联机、验证服务器等任何其他功能。
+- 仅针对 PCL CE **v2.15.1 x64** 这一份构建。官方更新后偏移与哈希都会变，脚本会拒绝执行；重新定位方法见 `docs/analysis.md` 第 6 节。
+- 修改后的副本不会通过官方签名校验。若触发启动器自动更新，更新回来的是官方版，判定会恢复。
+- 只涉及客户端本地的一段判定逻辑，不改变网络栈、账号、皮肤、联机与验证服务器相关的任何代码。
+- 作者不再随仓库分发任何二进制产物，因此也不对任何人手中已有的二进制副本负责。
 
-## 回滚
+## 九、回滚
 
-删掉补丁版，用官方 `PCL2_CE_Release_x64.exe` 即可，原件未被修改。
+删除自己生成的副本，继续使用官方原件即可；原件从未被修改。
 
-## 说明
+## 十、许可
 
-本仓库与 PCL-Community / PCL 上游项目无关，仅为对公开构建产物的本地分析与自用补丁记录。
-`tools/` 下的脚本以 MIT 授权。
+| 范围 | 许可 |
+|---|---|
+| `tools/` 下的自写脚本 | MIT |
+| `README.md`、`docs/` 下的文字 | CC BY-SA 4.0 |
+
+本仓库不包含上游代码，故不适用上游许可证的分发条款；对上游作品的任何使用，仍受其原许可证与使用条款约束。
+本仓库内容如与上游《PCL 存储库合理使用指南》存在冲突，以上游要求为准，并请通过 Issue 告知以便修正。
