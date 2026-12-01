@@ -126,6 +126,42 @@ Get-FileHash .\PCL2_CE_Release_x64.exe -Algorithm SHA256
 
 > 找不到了就记一句话：`patch.cmd` 找的是「跟它同目录或上一层目录」里的官方 exe，产物也生成在官方 exe 旁边。
 
+### 场景 B：已经装了启动器，不想再找原件（自动扫描）
+
+包内没有官方 exe 时，`patch.cmd` 不会再直接报错，而是自动扫描本机：
+
+1. **运行中的进程**：抓到正在跑的 PCL，直接取它的路径；
+2. **已知目录**：桌面、下载、文档、用户目录、所有固定磁盘（限深），外加 `Program Files`；
+3. **逐个校验**：大小 `23486024` + SHA-256 是否等于官方值，只对通过的动手；
+4. **复制工具**：把 `tools/`、`docs/`、`README.md`、`LICENSE` 复制到目标目录下的 `PCL_RegionPatch\`；
+5. **就地打补丁**：在官方 exe 旁边生成 `PCL2_CE_RegionFree.exe`。
+
+屏幕上是这样：
+
+```
+  [OK]   22.4 MiB  v1.0.0+1a7653...  C:\Users\you\Downloads\PCL2_CE_Release_x64.exe
+  [no]   22.4 MiB  v1.0.0+1a7653...  C:\Users\you\Desktop\PCL2_CE_RegionFree.exe
+
+  Selected: C:\Users\you\Downloads\PCL2_CE_Release_x64.exe
+  Copying tools to: C:\Users\you\Downloads\PCL_RegionPatch
+  ...
+  Done: C:\Users\you\Downloads\PCL2_CE_RegionFree.exe
+```
+
+`[OK]` 是通过校验的官方原件，`[no]` 是别的版本或已经打过补丁的文件（不会被误改）。
+
+即使包内已经放了官方原件，也可以用开关强制走扫描：
+
+```
+patch.cmd /scan
+```
+
+若目标位置已存在同名产物，会先重命名为 `PCL2_CE_RegionFree.exe.bak` 再写新的。
+
+> 扫描深度默认 3 层，深度不够时可手动指定：
+> `powershell -ExecutionPolicy Bypass -File .\tools\autopilot.ps1 -Depth 5`
+> 也可以直接指定原件跳过扫描：`... -In D:\Games\PCL\PCL2_CE_Release_x64.exe`
+
 ### 手动执行（等价命令）
 
 ```powershell
@@ -163,7 +199,8 @@ $d = 0..($o.Length-1) | Where-Object { $o[$_] -ne $n[$_] }
 ## 七、目录
 
 ```
-tools/patch.cmd           双击即用：自动定位官方原件 → 调用 ps1 → 打印结果
+tools/patch.cmd           双击即用：找官方原件（本地 → 自动扫描）→ 调用 ps1 → 打印结果
+tools/autopilot.ps1       自动扫描启动器位置 → 复制工具过去 → 就地打补丁
 tools/patch_region.ps1    单字节补丁脚本（带完整性校验，只写副本）
 tools/il_probe.ps1        PE / ECMA-335 元数据与 IL 探针，用于定位方法体与偏移
 docs/analysis.md          判定链、IL 取证、两次失败方案的成因、换版本后如何重新定位
