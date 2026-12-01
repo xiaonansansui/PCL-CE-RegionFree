@@ -89,12 +89,47 @@ RestrictedFeaturePolicy.Check(feature, showHint) / ThrowIfRestricted(...)
 
 官方原件自带 Sigstore 证明；任何经修改的副本都与该签名不再对应，校验来源时请只对照官方原件。
 
-## 五、使用方法（仅本地）
+## 五、使用方法
 
 本仓库**不提供预编译的补丁版可执行文件**。若你在别处获得过类似文件，本仓库不对其内容、安全性或合法性负责。
 
+### 三步走（推荐，给下载者）
+
+**第 1 步：下载官方原件**（必须是自己从官方拿到的，不要用别人传的）
+
+```
+https://github.com/PCL-Community/PCL-CE/releases/tag/v2.15.1
+文件名：PCL2_CE_Release_x64.exe     大小：23486024 字节
+SHA-256：168BD8369D5ED4E5478942677562913330EF1D30A5193870AF910BD18198050C
+```
+
+下载后先核对哈希，不一致就不要继续：
+
 ```powershell
-# 目录内放置：官方 PCL2_CE_Release_x64.exe + 本仓库 tools/patch_region.ps1
+Get-FileHash .\PCL2_CE_Release_x64.exe -Algorithm SHA256
+```
+
+**第 2 步：解压本仓库的工具包，把官方 exe 放进去**
+
+把下载的 `PCL_CE_RegionPatch_v2.15.1_tools.zip` 解压到任意目录（例如 `Desktop\PCL_patch`），
+再把上面的 `PCL2_CE_Release_x64.exe` 放进解压出来的目录根部（与 `tools` 文件夹同级）。
+
+**第 3 步：双击 `tools\patch.cmd`**
+
+它会自动找到官方原件、校验、打补丁，成功后打印：
+
+```
+[DONE] PCL2_CE_RegionFree.exe created next to the official file.
+```
+
+然后在官方 exe 同一个目录里，**双击 `PCL2_CE_RegionFree.exe`** 启动。官方原件不会被改动。
+
+> 找不到了就记一句话：`patch.cmd` 找的是「跟它同目录或上一层目录」里的官方 exe，产物也生成在官方 exe 旁边。
+
+### 手动执行（等价命令）
+
+```powershell
+# 在解压目录下执行，-In 指向官方原件
 powershell -ExecutionPolicy Bypass -File .\tools\patch_region.ps1 -In .\PCL2_CE_Release_x64.exe
 ```
 
@@ -128,6 +163,7 @@ $d = 0..($o.Length-1) | Where-Object { $o[$_] -ne $n[$_] }
 ## 七、目录
 
 ```
+tools/patch.cmd           双击即用：自动定位官方原件 → 调用 ps1 → 打印结果
 tools/patch_region.ps1    单字节补丁脚本（带完整性校验，只写副本）
 tools/il_probe.ps1        PE / ECMA-335 元数据与 IL 探针，用于定位方法体与偏移
 docs/analysis.md          判定链、IL 取证、两次失败方案的成因、换版本后如何重新定位
